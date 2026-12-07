@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kickoff Cup — Azura FC vs Crimson FC</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #052e16; }
+  body { font-family: system-ui, -apple-system, sans-serif; color: #e2e8f0; }
+  .wrap { width: 1280px; margin: 0 auto; padding: 12px 0 20px; }
+  canvas { display: block; width: 1280px; height: 800px; background: #14532d; border-radius: 10px; }
+  h1 { font-size: 20px; margin: 10px 0 4px; color: #facc15; }
+  p { margin: 4px 0; font-size: 14px; line-height: 1.5; }
+  .keys b { color: #ffffff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="game" width="1280" height="800"></canvas>
+  <h1>Kickoff Cup — Azura FC vs Crimson FC</h1>
+  <p>A complete 5-a-side soccer game. Two-minute match on a 90-minute clock, half-time whistle, full-time whistle, and a cup to win.</p>
+  <p class="keys"><b>Move:</b> WASD or Arrow keys &nbsp;·&nbsp; <b>Pass:</b> X or K &nbsp;·&nbsp; <b>Shoot:</b> hold Space or L, release to shoot &nbsp;·&nbsp; <b>Sprint:</b> Shift (drains stamina) &nbsp;·&nbsp; <b>Pause:</b> P &nbsp;·&nbsp; <b>Mute:</b> M &nbsp;·&nbsp; <b>Play again:</b> R after full time</p>
+  <p>You control the blue Azura FC player with the yellow ring — it switches to the teammate nearest the ball. The red Crimson FC side is run by the AI: it presses, passes, shoots and its goalkeeper dives.</p>
+  <p>Screenshot scenes: add <b>?shot=start</b>, <b>?shot=play</b>, <b>?shot=goal</b> or <b>?shot=end</b> to the address for the title, live-play, goal-celebration and full-time views.</p>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
