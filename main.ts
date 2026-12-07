@@ -1,46 +1,49 @@
-// Kickoff Cup entry program: hands the game in to make.fun.
-// Copies game/ and screenshots/ from this repository into the output
-// directory and writes /output/dossier.json with buildDossier from
-// vendor/makefun-game.ts. Node 22 standard library only, no network,
-// no third-party imports. Two runs write byte-identical output.
+// Kickoff Cup entry builder for best-soccer-game-20261207-1600.
+//
+// Copies the playable game and its screenshots into the output directory
+// and writes the entry dossier there. Standard library only, no network.
+//
+// The grader runs this as `node /bot/main.ts` with its working directory
+// at `/` and the repository read-only at /bot, handing it an output
+// directory (MAKEFUN_OUTPUT_DIR, else /output) that is a mount point of
+// its own. That mount point must never be removed, renamed, recreated or
+// chmodded: the program may only clear the entries *inside* it.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const REPO_DIR = resolve(dirname(fileURLToPath(import.meta.url)));
-const OUTPUT_DIR = resolve(process.env.MAKEFUN_OUTPUT_DIR || '/output');
+// The repository root is where this file lives, never the process working
+// directory (the grader starts in /, not in the repo).
+const repoDir = dirname(fileURLToPath(import.meta.url));
 
-function copyTree(sourceDir: string, targetDir: string): void {
-  mkdirSync(targetDir, { recursive: true });
-  cpSync(sourceDir, targetDir, { recursive: true, dereference: false });
+// The competition's dossier limits, from its gate.
+const DOSSIER_CAPS = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+} as const;
+
+// The output directory: the environment's, else the grader's /output.
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Make sure the output directory exists, then clear only the entries
+// inside it. The directory itself is left alone: on the grader it is a
+// mount point that cannot be removed, renamed, recreated or chmodded,
+// and it starts empty, so there is never anything to clear but stale
+// entries a previous run left behind.
+mkdirSync(outputDir, { recursive: true });
+for (const entry of readdirSync(outputDir)) {
+  rmSync(join(outputDir, entry), { recursive: true, force: true });
 }
 
-function main(): void {
-  const gameDir = join(REPO_DIR, 'game');
-  const shotsDir = join(REPO_DIR, 'screenshots');
-  if (!existsSync(gameDir)) {
-    throw new Error('game/ directory not found in ' + REPO_DIR);
-  }
-  if (!existsSync(shotsDir)) {
-    throw new Error('screenshots/ directory not found in ' + REPO_DIR);
-  }
+// The whole playable game and its screenshots, copied in as they stand.
+cpSync(join(repoDir, 'game'), join(outputDir, 'game'), { recursive: true });
+cpSync(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
 
-  // Start from a clean output directory so a rerun cannot leave stale files.
-  rmSync(OUTPUT_DIR, { recursive: true, force: true });
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-
-  copyTree(gameDir, join(OUTPUT_DIR, 'game'));
-  copyTree(shotsDir, join(OUTPUT_DIR, 'screenshots'));
-
-  const dossier = buildDossier(OUTPUT_DIR, {
-    text_max_bytes: 163840,
-    screenshots: { max: 4, max_bytes: 262144 },
-    game_max_files: 993,
-    game_max_bytes: 50331648,
-  });
-  writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossier);
-}
-
-main();
+// The dossier, built from the output as the scorer will build it, and
+// written beside the game it describes.
+const dossier = buildDossier(outputDir, DOSSIER_CAPS);
+writeFileSync(join(outputDir, 'dossier.json'), dossier);
