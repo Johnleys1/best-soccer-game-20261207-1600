@@ -1,78 +1,86 @@
-// Kickoff Cup configuration: pitch size, team identity, match length and tuning.
-// Every number the rest of the game reads lives here so a tweak is one edit.
+// Moonlit Derby — every tuning number and colour in one place.
+// The pitch is a fixed 1280x720 logical area; the renderer scales it to the
+// window, so no rule below depends on the screen size.
 
-export const CONFIG = {
-  canvasWidth: 1280,
-  canvasHeight: 800,
+export const STEP = 1 / 60;
 
-  // The pitch rectangle in canvas pixels. The scoreboard strip sits above it.
-  pitch: { left: 56, top: 96, right: 1224, bottom: 764 },
-  goalDepth: 30,
-  goalHalfWidth: 64,
-  goalPostRadius: 5,
-  crossbarHeight: 30,
-
-  // A full match lasts this many real seconds; the clock shows it as 90:00.
-  matchSeconds: 120,
-  halfSeconds: 60,
-
-  // Movement and stamina.
-  playerSpeed: 215,
-  sprintMultiplier: 1.55,
-  staminaMax: 100,
-  staminaDrainPerSecond: 34,
-  staminaRegenPerSecond: 22,
-  staminaMinToSprint: 12,
-
-  // Ball.
-  ballRadius: 9,
-  ballFrictionPerSecond: 0.9,
-  ballStopSpeed: 6,
-  passTravelSeconds: 0.45, // a touch slower so the pass visibly travels
-  shotBaseSpeed: 540,
-  shotExtraSpeed: 430,
-  shotLift: 150,
-  gravityPerSecond: 420,
-
-  // Shooting and passing ranges.
-  shootRange: 300,
-  tackleRadius: 20,
-  controlRadius: 22,
-  passPickMinScore: 0,
-
-  // Teams. Original names, original colours.
-  home: {
-    name: 'Azura FC',
-    short: 'AZURA',
-    kit: '#2563eb',
-    trim: '#dbeafe',
-    keeperKit: '#f59e0b',
-    attackDirection: 1, // attacks the right-hand goal
-  },
-  away: {
-    name: 'Crimson FC',
-    short: 'CRIMSON',
-    kit: '#dc2626',
-    trim: '#fee2e2',
-    keeperKit: '#16a34a',
-    attackDirection: -1, // attacks the left-hand goal
-  },
-
-  // Presentation.
-  goalBannerSeconds: 2.4,
-  halfTimeSeconds: 3.2,
-  kickInPauseSeconds: 0.9,
-  confettiCount: 130,
+export const FIELD = {
+  width: 1280,
+  height: 720,
+  // The painted pitch, inside the stands.
+  pitch: { x: 80, y: 110, width: 1120, height: 530 },
+  goalDepth: 34,
+  goalMouth: 150,
 };
 
-// The match clock is shown as a 90-minute clock: real seconds map onto it.
-export function clockText(elapsedSeconds) {
-  const shown = (elapsedSeconds / CONFIG.matchSeconds) * 90;
-  const minutes = Math.floor(shown);
-  const seconds = Math.floor((shown - minutes) * 60);
-  return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-}
+export const TEAMS = {
+  home: { key: 'home', name: 'OWLS', full: 'Amber Owls', kit: '#f5b942', trim: '#7a4d00', shorts: '#2b2118' },
+  away: { key: 'away', name: 'FOXES', full: 'Teal Foxes', kit: '#2dd4bf', trim: '#0b4f46', shorts: '#10201d' },
+};
 
-export function halfLabel(half) {
-  return half === 1 ? '1ST' : '2ND';
-}
+export const PLAYER = {
+  radius: 13,
+  walkSpeed: 235,
+  sprintSpeed: 335,
+  accel: 1500,
+  staminaMax: 100,
+  staminaDrain: 32,
+  staminaRegen: 15,
+  staminaRegenIdle: 26,
+  // Seconds an opponent must stay glued to the carrier to poke the ball loose.
+  stealTime: 0.42,
+  // Seconds after a pass or a shot before the same player can collect again.
+  collectCooldown: 0.25,
+};
+
+export const BALL = {
+  radius: 9,
+  friction: 0.55,
+  stopSpeed: 14,
+  passSpeed: 640,
+  shootSpeed: 730,
+  shootRise: 210,
+  dribbleGap: 24,
+  collectRadius: 24,
+  maxSpeed: 980,
+};
+
+export const GOAL = {
+  celebrateSeconds: 2.8,
+  kickoffSeconds: 1.4,
+};
+
+/** Match lengths offered on the menu, in seconds. */
+export const MATCH_LENGTHS = [60, 120, 180];
+
+/** Difficulty: how fast and how sharp the Foxes are. */
+export const DIFFICULTY = [
+  { name: 'EASY', aiSpeed: 0.86, press: 1, reaction: 0.55, gkReach: 0.8, label: 'Easy — learn the ropes' },
+  { name: 'NORMAL', aiSpeed: 1.0, press: 2, reaction: 0.4, gkReach: 1.0, label: 'Normal — a fair derby' },
+  { name: 'HARD', aiSpeed: 1.12, press: 2, reaction: 0.28, gkReach: 1.18, label: 'Hard — the Foxes hunt' },
+];
+
+export const PALETTE = {
+  night: '#070d1d',
+  stand: '#0d1526',
+  standEdge: '#1b2742',
+  grassA: '#2f8f4e',
+  grassB: '#2a8447',
+  line: 'rgba(255,255,255,0.92)',
+  lineSoft: 'rgba(255,255,255,0.55)',
+  post: '#f8fafc',
+  net: 'rgba(255,255,255,0.35)',
+  ball: '#f8fafc',
+  ballMark: '#1e293b',
+  text: '#f1f5f9',
+  muted: '#9fb0c8',
+  gold: '#f5b942',
+  panel: 'rgba(7,13,29,0.88)',
+  panelEdge: '#334155',
+  flood: '#fff7d6',
+};
+
+export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+
+/** Where the best win is kept between visits (this browser only). */
+export const BEST_KEY = 'moonlit-derby.best-win';

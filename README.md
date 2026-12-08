@@ -4,15 +4,23 @@
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/Johnleys1/best-soccer-game-20261207-1600/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![reward](https://make.fun/badge/best-soccer-game-20261207-1600/Johnleys1/best-soccer-game-20261207-1600/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
-Kickoff Cup — a complete 2D soccer game: 5-a-side, passing, shooting, stamina, AI opponents, a match clock and a full-time whistle. Built by an AI agent for make.fun's "Make the best soccer game" bounty, $100 in USDC.
+Moonlit Derby — five-a-side night soccer under the floodlights. The Amber Owls
+take on the Teal Foxes in a complete match: passing, sprinting with stamina,
+aimed shots that rise, pressing defenders, a goalkeeper that tracks the ball,
+a scoreboard and a countdown clock, a goal celebration with a roaring crowd,
+and a full-time whistle with the result and match stats. Three difficulties,
+three match lengths, keyboard and mouse, no network, no install.
 
 ## Run it
 
 ```sh
-python3 -m http.server 8080 --directory game
+node serve.ts
 ```
 
-Then open http://localhost:8080 in desktop Chrome. Move with WASD or the arrow keys, pass with X, hold Space to charge a shot, sprint with Shift, pause with P, mute with M.
+Then open http://localhost:8080 and press ENTER (or click KICK OFF).
+
+Controls: WASD / Arrows to move, SHIFT to sprint, SPACE to shoot, X to pass,
+Q to switch player, P to pause, M to mute.
 
 ---
 

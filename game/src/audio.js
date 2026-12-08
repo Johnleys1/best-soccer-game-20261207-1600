@@ -1,116 +1,139 @@
-// Sound, all synthesised with WebAudio in code: no audio files at all.
-// A kick thump, a referee whistle and a crowd-cheer noise burst on goals.
+// Synthesised sound: no audio files, everything is built with WebAudio when a
+// gesture has unlocked it. A kick thumps, the whistle tweets, a goal raises a
+// short crowd roar, and a click ticks. Mute silences all of it.
 
 export function createAudio() {
-  return {
-    context: null,
-    muted: false,
-    cheerNodes: null,
-  };
-}
+  let context = null;
+  let muted = false;
+  let roarNodes = null;
 
-// The context only starts after a user gesture, so create it lazily.
-export function ensureAudio(audio) {
-  if (audio.context) {
-    if (audio.context.state === 'suspended') audio.context.resume();
-    return true;
+  function ensure() {
+    if (context !== null) return context;
+    try {
+      const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+      if (!AudioContext) return null;
+      context = new AudioContext();
+    } catch {
+      context = null;
+    }
+    return context;
   }
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    audio.context = new Ctx();
-    return true;
-  } catch (e) {
-    return false;
+
+  /** Call from any user gesture so later sounds are allowed to play. */
+  function unlock() {
+    const ctx = ensure();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
-}
 
-export function toggleMute(audio) {
-  audio.muted = !audio.muted;
-  if (audio.context) {
-    if (audio.muted) audio.context.suspend();
-    else audio.context.resume();
+  function noiseBuffer(seconds) {
+    const ctx = ensure();
+    if (!ctx) return null;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    return buffer;
   }
-  return audio.muted;
-}
 
-// A short low thump for kicks, passes and tackles.
-export function playKick(audio) {
-  if (!audio.context || audio.muted) return;
-  const ctx = audio.context;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(150, now);
-  osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
-  gain.gain.setValueAtTime(0.5, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.14);
-}
-
-// A short metallic ping when a shot rattles the woodwork.
-export function playPostPing(audio) {
-  if (!audio.context || audio.muted) return;
-  const ctx = audio.context;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(1240, now);
-  osc.frequency.exponentialRampToValueAtTime(820, now + 0.12);
-  gain.gain.setValueAtTime(0.3, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.18);
-}
-
-// The referee's whistle: two sharp tones, one after the other.
-export function playWhistle(audio, blasts) {
-  if (!audio.context || audio.muted) return;
-  const ctx = audio.context;
-  const count = blasts || 1;
-  for (let i = 0; i < count; i++) {
-    const start = ctx.currentTime + i * 0.32;
+  function tone(freq, dur, type, gain, when = 0) {
+    const ctx = ensure();
+    if (!ctx || muted) return;
+    const t0 = ctx.currentTime + when;
     const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(2350, start);
-    osc.frequency.setValueAtTime(2350, start + 0.2);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
-    gain.gain.setValueAtTime(0.22, start + 0.2);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.3);
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    amp.gain.setValueAtTime(gain, t0);
+    amp.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
   }
-}
 
-// The crowd roars: filtered noise that swells, holds and fades.
-export function playCheer(audio) {
-  if (!audio.context || audio.muted) return;
-  const ctx = audio.context;
-  const duration = 1.8;
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  function kick() {
+    const ctx = ensure();
+    if (!ctx || muted) return;
+    tone(150, 0.12, 'sine', 0.5);
+    tone(70, 0.16, 'sine', 0.4, 0.01);
+    const src = ctx.createBufferSource();
+    const buffer = noiseBuffer(0.08);
+    if (!buffer) return;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.25, ctx.currentTime);
+    amp.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    src.buffer = buffer;
+    src.connect(amp).connect(ctx.destination);
+    src.start();
   }
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = 900;
-  filter.Q.value = 0.6;
-  const gain = ctx.createGain();
-  const now = ctx.currentTime;
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.5, now + 0.15);
-  gain.gain.setValueAtTime(0.5, now + 0.9);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  source.connect(filter).connect(gain).connect(ctx.destination);
-  source.start(now);
+
+  function whistle(blasts) {
+    if (muted) return;
+    // A pea whistle wobbles: two quick tweets, or three for full time.
+    const pattern = blasts === 3 ? [0, 0.22, 0.5] : [0, 0.25];
+    const length = blasts === 3 ? 0.16 : 0.2;
+    for (const at of pattern) {
+      const ctx = ensure();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + at;
+      const osc = ctx.createOscillator();
+      const amp = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoAmp = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2350, t0);
+      lfo.frequency.setValueAtTime(32, t0);
+      lfoAmp.gain.setValueAtTime(120, t0);
+      lfo.connect(lfoAmp).connect(osc.frequency);
+      amp.gain.setValueAtTime(0.0001, t0);
+      amp.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
+      amp.gain.setValueAtTime(0.12, t0 + length - 0.03);
+      amp.gain.exponentialRampToValueAtTime(0.001, t0 + length);
+      osc.connect(amp).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + length + 0.02);
+      lfo.start(t0);
+      lfo.stop(t0 + length + 0.02);
+    }
+  }
+
+  function cheer() {
+    const ctx = ensure();
+    if (!ctx || muted) return;
+    if (roarNodes) return;
+    const src = ctx.createBufferSource();
+    const buffer = noiseBuffer(2.2);
+    if (!buffer) return;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(900, ctx.currentTime);
+    filter.frequency.linearRampToValueAtTime(500, ctx.currentTime + 2.0);
+    filter.Q.setValueAtTime(0.7, ctx.currentTime);
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.0001, ctx.currentTime);
+    amp.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 0.15);
+    amp.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2.2);
+    src.buffer = buffer;
+    src.connect(filter).connect(amp).connect(ctx.destination);
+    src.start();
+    roarNodes = { src };
+    src.onended = () => { roarNodes = null; };
+  }
+
+  function click() {
+    tone(880, 0.06, 'sine', 0.18);
+  }
+
+  return {
+    unlock,
+    kick,
+    whistle,
+    cheer,
+    click,
+    toggleMute() {
+      muted = !muted;
+      return muted;
+    },
+    isMuted() {
+      return muted;
+    },
+  };
 }
